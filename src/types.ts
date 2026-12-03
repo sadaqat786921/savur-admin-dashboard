@@ -26,4 +26,17 @@ export interface Onboarding { id: string; submitted: string; status: string; rea
 export interface AuditEvent { ts: string; user: string; action: string; record: string; detail: string }
 export interface Invitation { id: string; email: string; org: string; workspace: string; role: string; status: string; expires: string; attempts: number }
 export interface Plan { n: string; p: number; ag?: number; pre?: number; note?: string; l: string[]; st: 'Active' | 'Paused' }
-export interface Admin { id: string; name: string; email: string; role: string; status: string }
+export type Access = 'none' | 'view' | 'manage'
+export type AdminPerms = Record<string, Access>
+export interface Admin { id: string; name: string; email: string; role: string; status: string; perms: AdminPerms }
+export interface Subscription {
+  orgId: string; plan: string; custom: boolean; amount: number; cycle: string; renewal: string; autoRenew: boolean
+  status: 'Active' | 'Trial' | 'Past due' | 'None'; card: string; contact: string; contactEmail: string
+  incLoc: number; actLoc: number; incUsers: number; actUsers: number
+}
+export interface Invoice { id: string; orgId: string; date: string; amount: number; status: 'Paid' | 'Past due' | 'Open' }
+export interface Quote { name: string; amount: number; cycle: string; locations: number; users: number; features: string[]; validUntil: string; note: string; sentAt: string }
+export interface PlanRequest {
+  id: string; orgId: string; by: string; at: string; locations: number; users: number; note: string
+  status: 'Requested' | 'Quoted' | 'Approved' | 'Declined'; quote?: Quote; decidedAt?: string
+}

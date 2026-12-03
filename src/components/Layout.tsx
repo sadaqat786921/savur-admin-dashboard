@@ -16,7 +16,8 @@ const NAV = [
 ]
 
 export default function Layout() {
-  const { me, modal, toastMsg, openModal } = useStore()
+  const { me, modal, toastMsg, openModal, requests } = useStore()
+  const pending = requests.filter(r => r.status === 'Requested').length
   const [open, setOpen] = useState(false)
   const loc = useLocation()
   const isActive = (to: string) => loc.pathname === to || loc.pathname.startsWith(to + '/') || (to === '/dashboard' && loc.pathname === '/attention')
@@ -30,7 +31,7 @@ export default function Layout() {
             {i > 0 && <div className="grp">{g.label.toUpperCase()}</div>}
             {g.items.map(({ to, name, Icon }) => (
               <NavLink key={to} to={to} className={`nav${isActive(to) ? ' on' : ''}`} aria-current={isActive(to) ? 'page' : undefined} onClick={() => setOpen(false)}>
-                <Icon aria-hidden />{name}
+                <Icon aria-hidden />{name}{to === '/plans' && pending > 0 && <em className="nb">{pending}</em>}
               </NavLink>
             ))}
           </div>

@@ -166,3 +166,26 @@ h1{font-size:28px}.hide-md{display:none}
 /* links rendered as router anchors */
 .side a,.link,.back,a.btn{text-decoration:none}
 .link{color:var(--navy);font-weight:600}.link:hover{text-decoration:underline}
+
+/* subscription, custom plan requests, team access */
+.mb.wide{max-width:680px}
+.nb{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;background:var(--amber);color:var(--navy);border-radius:99px;padding:1px 7px}
+.planhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.pname{font-family:var(--fh);font-weight:400;font-size:26px;color:var(--navy)}
+.price{font-family:var(--fh);font-size:30px;color:var(--navy)}.price small{font-family:var(--fb);font-size:13px;color:var(--mu)}
+.stat b small{font-family:var(--fb);font-size:13px;color:var(--mu)}
+.reqbox{background:var(--head);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.reqbox b{color:var(--navy)}.reqbox span{color:var(--mu)}.reqbox p{color:#334155;margin-top:2px}
+.qcard{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.qcard h3{font-family:var(--fh);font-weight:400;font-size:24px;color:var(--navy)}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.qcard ul{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px;color:#334155}
+.qcard li:before{content:"✓ ";color:var(--gd);font-weight:700}
+.access{display:flex;flex-direction:column;gap:10px}
+.grp2{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);text-transform:uppercase;margin:10px 0 4px}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--row);font-size:14px;color:var(--navy);font-weight:500;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--bd2);border-radius:8px;overflow:hidden}
+.seg button{padding:6px 11px;font-size:12px;font-weight:600;color:var(--mu);background:#fff;border-right:1px solid var(--bd2);min-height:32px}
+.seg button:last-child{border:0}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.seg button[disabled]{cursor:not-allowed}

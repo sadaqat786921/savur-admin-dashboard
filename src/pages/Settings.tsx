@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { NOTIF_DESC, useStore } from '../store'
 import { Card, KV, Head, Name, Pad, Pill, Tabs } from '../components/ui'
-import { InviteDialog } from '../components/dialogs'
+import { EditAccessDialog, InviteDialog } from '../components/dialogs'
 
+const summary = (p: Record<string, string>) => { const v = Object.values(p); const m = v.filter(x => x === 'manage').length; const w = v.filter(x => x === 'view').length; return m === v.length ? 'Full access' : `${m} manage · ${w} view` }
 const TABS = [{ id: 'profile', label: 'Profile & Preferences' }, { id: 'notif', label: 'Notifications' }, { id: 'team', label: 'Team Members' }]
 const ZONES = ['Eastern Time (US)', 'Central Time (US)', 'Mountain Time (US)', 'Pacific Time (US)']
 
@@ -40,10 +41,10 @@ export default function Settings() {
       {tab === 'team' && (
         <Card title="Savur administrators" action={<button className="btn pri" onClick={() => openModal(<InviteDialog />)}>Invite administrator</button>}>
           <div className="tw"><table>
-            <thead><tr><th>Administrator</th><th className="hide-sm">Email</th><th>Role</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Administrator</th><th className="hide-sm">Email</th><th>Role</th><th className="hide-md">Access</th><th>Status</th><th /></tr></thead>
             <tbody>{admins.map((a, i) => (
-              <tr key={a.id}><td><Name name={a.name} id={a.id} /></td><td className="hide-sm">{a.email}</td><td>{a.role}</td><td><Pill s={a.status} /></td>
-                <td className="r">{a.status === 'Invited' && <button className="btn dng" onClick={() => revokeAdmin(i)}>Revoke</button>}</td></tr>
+              <tr key={a.id}><td><Name name={a.name} id={a.id} /></td><td className="hide-sm">{a.email}</td><td>{a.role}</td><td className="hide-md">{summary(a.perms)}</td><td><Pill s={a.status} /></td>
+                <td className="r"><div className="acts" style={{ justifyContent: 'flex-end' }}>{a.role !== 'Super Admin' && <button className="btn" onClick={() => openModal(<EditAccessDialog index={i} />)}>Edit access</button>}{a.status === 'Invited' && <button className="btn dng" onClick={() => revokeAdmin(i)}>Revoke</button>}</div></td></tr>
             ))}</tbody>
           </table></div>
         </Card>

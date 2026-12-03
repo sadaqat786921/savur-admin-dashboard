@@ -6,9 +6,9 @@ export const cnt = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 export const uniq = (a: (string | null | undefined)[]) => a.filter((x, i): x is string => !!x && a.indexOf(x) === i)
 export function pillClass(s: string | null | undefined) {
   const v = String(s ?? '')
-  if (/^(active|approved|enabled|enforced|settled|good|complete|sent)/i.test(v)) return 'g'
-  if (/suspend|declin|revok|inactive|returned|failed/i.test(v)) return 'r'
-  if (/pause|hold|expired|warn/i.test(v)) return 'a'
-  if (/pending|review|invited|not granted|not active|connected/i.test(v)) return 'b'
+  if (/^(active|approved|enabled|enforced|settled|good|complete|sent|paid)/i.test(v)) return 'g'
+  if (/suspend|declin|revok|inactive|returned|failed|past due/i.test(v)) return 'r'
+  if (/pause|hold|expired|warn|^requested/i.test(v)) return 'a'
+  if (/pending|review|invited|not granted|not active|connected|^quoted|^trial/i.test(v)) return 'b'
   return 'n'
 }

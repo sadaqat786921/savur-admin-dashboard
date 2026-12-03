@@ -5,11 +5,12 @@ import { money } from '../lib'
 import { attention } from '../derive'
 import { Back, Card, Empty, EventTable, KV, Name, Pad, Pill, Tabs, UserTable } from '../components/ui'
 import { NoteDialog, ReasonDialog, VerifyDialog } from '../components/dialogs'
+import SubscriptionTab from '../components/Subscription'
 import type { Kind, Org } from '../types'
 
 export default function OrgDetail({ kind }: { kind: Kind }) {
   const { id } = useParams()
-  const { orgs, users, audit, invites, openModal, resendInvite, revokeInvite } = useStore()
+  const { orgs, users, audit, invites, subs, openModal, resendInvite, revokeInvite } = useStore()
   const [sp, setSp] = useSearchParams()
   const o = orgs.find(x => x.id === id && x.k === kind)
   if (!o) return <Navigate to={`/${kind}`} replace />
@@ -23,7 +24,7 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
   if (kind === 'np') tabs.push({ id: 'savvi', label: 'Savvi Members', count: members.length }, { id: 'credits', label: 'Delivery Credits', count: pools.length })
   if (kind === 'up') tabs.push({ id: 'capabilities', label: 'Capabilities' })
   if (kind !== 'bd') tabs.push({ id: 'verification', label: 'Verification' })
-  tabs.push({ id: 'access', label: 'Access' }, { id: 'activity', label: 'Activity' }, { id: 'account', label: 'Account' })
+  tabs.push({ id: 'subscription', label: 'Subscription & Plan' }, { id: 'access', label: 'Access' }, { id: 'activity', label: 'Activity' }, { id: 'account', label: 'Account' })
   const want = sp.get('tab') ?? 'overview'
   const tab = tabs.some(t => t.id === want) ? want : 'overview'
   const held = o.acct === 'Suspended' || o.acct === 'Paused'
@@ -48,7 +49,7 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
       </div></div>
       <Tabs tabs={tabs} value={tab} onChange={t => setSp({ tab: t }, { replace: true })} />
 
-      {tab === 'overview' && <Overview o={o} count={members.length} flagged={attention([o], []).length > 0} />}
+      {tab === 'overview' && <Overview o={o} plan={subs.find(x => x.orgId === o.id)?.plan} count={members.length} flagged={attention([o], []).length > 0} />}
       {tab === 'users' && <Card title="Users"><UserTable list={recs} /></Card>}
       {tab === 'locations' && (
         <Card title="Locations"><Pad><div className="stat">
@@ -85,6 +86,7 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
         </table></div></Card>}
       </>)}
       {tab === 'verification' && <Verification o={o} />}
+      {tab === 'subscription' && <SubscriptionTab orgId={o.id} />}
       {tab === 'access' && (<>
         <Card title="Access"><Pad><KV items={[['Workspace access', <Pill s={o.access} />], ['Account', <Pill s={o.acct} />], ['Users with access', String(recs.filter(u => u.status === 'Active').length)], ['Access note', o.accessNote]]} /></Pad></Card>
         <Card title="Invitations">
@@ -118,8 +120,8 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
   )
 }
 
-function Overview({ o, count, flagged }: { o: Org; count: number; flagged: boolean }) {
-  const pairs: [string, React.ReactNode][] = [['Organization name', o.name], ['Organization ID', o.id], ['Plan', o.plan ?? ''], ['Primary contact', o.contactName], ['Email', o.email ?? ''], ['Phone', o.phone ?? ''], ['Created', o.created ?? ''], ['Last activity', o.activity ?? '']]
+function Overview({ o, count, flagged, plan }: { o: Org; count: number; flagged: boolean; plan?: string }) {
+  const pairs: [string, React.ReactNode][] = [['Organization name', o.name], ['Organization ID', o.id], ['Plan', plan ?? o.plan ?? ''], ['Primary contact', o.contactName], ['Email', o.email ?? ''], ['Phone', o.phone ?? ''], ['Created', o.created ?? ''], ['Last activity', o.activity ?? '']]
   if (o.k === 'bd') pairs.push(['Locations', o.locations != null ? `${o.locations} (${o.locActive} active, ${o.locPending} pending)` : ''], ['Billing', o.billing ?? ''], ['Documents', o.docs ?? ''], ['Sponsor Impact', o.siStatus ? `${o.siStatus} · expires ${o.siExpires}` : 'Not entitled'])
   if (o.k === 'np') pairs.push(['Legal name', o.legalName ?? ''], ['EIN', o.ein ?? ''], ['IRS status', o.irs ?? ''], ['Address', o.address ?? ''], ['Service area', o.area ?? ''], ['Savvi members', String(count)])
   if (o.k === 'up') pairs.push(['Pathways', o.pathways.join(', ')], ['Documents', o.docs ?? ''], ['Billing', o.billing ?? ''])

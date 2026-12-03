@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Dialog } from './ui'
+import { Dialog, QuoteCard } from './ui'
 import { useStore, PLAN_KIND_LABEL } from '../store'
-import type { Kind } from '../types'
+import { ACCESS_AREAS, ACCESS_KEYS, permsFor } from '../data/seed'
+import type { Access, AdminPerms, Kind } from '../types'
 
 function useDialog() {
   const { closeModal } = useStore()
@@ -97,23 +98,145 @@ export function PlanDialog({ kind, index }: { kind: Kind; index: number }) {
   )
 }
 
+const LEVELS: { v: Access; l: string }[] = [{ v: 'none', l: 'No access' }, { v: 'view', l: 'View only' }, { v: 'manage', l: 'Can manage' }]
+
+function AccessPicker({ perms, onChange, locked }: { perms: AdminPerms; onChange: (p: AdminPerms) => void; locked?: boolean }) {
+  const setAll = (v: Access) => onChange(Object.fromEntries(ACCESS_KEYS.map(k => [k, v])) as AdminPerms)
+  return (
+    <div className="access">
+      {!locked && <div className="acts" style={{ justifyContent: 'flex-end' }}>
+        <button type="button" className="btn" onClick={() => setAll('manage')}>All: can manage</button>
+        <button type="button" className="btn" onClick={() => setAll('view')}>All: view only</button>
+        <button type="button" className="btn" onClick={() => setAll('none')}>Clear</button>
+      </div>}
+      {ACCESS_AREAS.map(g => (
+        <div key={g.group}>
+          <div className="grp2">{g.group}</div>
+          {g.items.map(it => (
+            <div className="arow" key={it.key}>
+              <span>{it.name}</span>
+              <div className="seg" role="group" aria-label={`${it.name} access`}>
+                {LEVELS.map(l => (
+                  <button key={l.v} type="button" disabled={locked} aria-pressed={perms[it.key] === l.v} onClick={() => onChange({ ...perms, [it.key]: l.v })}>{l.l}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function InviteDialog() {
   const s = useStore(); const { closeModal, err, setErr } = useDialog()
+  const [step, setStep] = useState(1)
   const [e, setE] = useState(''); const [role, setRole] = useState('Savur Admin')
-  const ok = () => {
+  const [perms, setPerms] = useState<AdminPerms>(permsFor('Savur Admin'))
+  const full = role === 'Super Admin'
+  const shown = full ? permsFor('Super Admin') : perms
+  const next = () => {
     const v = e.trim()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return setErr('Enter a valid email address.')
     if (s.admins.some(a => a.email === v)) return setErr('That person is already on the team.')
-    s.inviteAdmin(v, role); closeModal()
+    setErr(''); setStep(2)
+  }
+  const send = () => {
+    if (!Object.values(shown).some(v => v !== 'none')) return setErr('Give access to at least one area.')
+    s.inviteAdmin(e.trim(), role, shown); closeModal()
   }
   return (
-    <Dialog title="Invite administrator" sub="They receive an email to join Savur Admin" onClose={closeModal}
-      footer={<Foot onClose={closeModal} ok="Send invitation" cls="pri" onOk={ok} />}>
-      <label className="fld">Email<input className="in" type="email" value={e} onChange={ev => setE(ev.target.value)} placeholder="name@savur.com" /></label>
-      <label className="fld">Role
-        <select className="sel" style={{ width: '100%' }} value={role} onChange={ev => setRole(ev.target.value)}><option>Savur Admin</option><option>Super Admin</option></select>
-      </label>
+    <Dialog wide={step === 2} title="Invite administrator" sub={step === 1 ? 'Step 1 of 2 · Who are you inviting?' : `Step 2 of 2 · What can ${e.trim()} access?`} onClose={closeModal}
+      footer={step === 1
+        ? <Foot onClose={closeModal} ok="Continue" cls="pri" onOk={next} />
+        : <><button type="button" className="btn" onClick={() => { setErr(''); setStep(1) }}>Back</button><button type="button" className="btn pri" onClick={send}>Send invitation</button></>}>
+      {step === 1 ? (<>
+        <label className="fld">Email<input className="in" type="email" value={e} onChange={ev => setE(ev.target.value)} placeholder="name@savur.com" /></label>
+        <label className="fld">Role
+          <select className="sel" style={{ width: '100%' }} value={role} onChange={ev => setRole(ev.target.value)}><option>Savur Admin</option><option>Super Admin</option></select>
+          <small>{full ? 'Super Admins can manage every area.' : 'Savur Admins only see the areas you choose next.'}</small>
+        </label>
+      </>) : (<>
+        {full && <p className="mu" style={{ fontSize: 13 }}>Super Admins always have full access, so these can't be changed.</p>}
+        <AccessPicker perms={shown} onChange={setPerms} locked={full} />
+      </>)}
       <Err m={err} />
+    </Dialog>
+  )
+}
+
+export function EditAccessDialog({ index }: { index: number }) {
+  const s = useStore(); const { closeModal, err, setErr } = useDialog()
+  const a = s.admins[index]
+  const [perms, setPerms] = useState<AdminPerms>(a.perms)
+  const full = a.role === 'Super Admin'
+  const save = () => {
+    if (!Object.values(perms).some(v => v !== 'none')) return setErr('Give access to at least one area.')
+    s.setAdminPerms(index, perms); closeModal()
+  }
+  return (
+    <Dialog wide title="Edit access" sub={`${a.name} · ${a.role}`} onClose={closeModal}
+      footer={<Foot onClose={closeModal} ok="Save access" cls="pri" onOk={save} />}>
+      {full && <p className="mu" style={{ fontSize: 13 }}>Super Admins always have full access.</p>}
+      <AccessPicker perms={full ? permsFor('Super Admin') : perms} onChange={setPerms} locked={full} />
+      <Err m={err} />
+    </Dialog>
+  )
+}
+
+const CYCLES = ['Monthly', '12-month agreement', 'Annual prepay']
+
+export function QuoteDialog({ id }: { id: string }) {
+  const s = useStore(); const { closeModal, err, setErr } = useDialog()
+  const r = s.requests.find(x => x.id === id)!; const o = s.orgs.find(x => x.id === r.orgId)!
+  const q = r.quote
+  const [name, setName] = useState(q?.name ?? `Custom plan for ${o.name}`)
+  const [amount, setAmount] = useState(q ? String(q.amount) : '')
+  const [cycle, setCycle] = useState(q?.cycle ?? 'Monthly')
+  const [loc, setLoc] = useState(String(q?.locations ?? r.locations)); const [usr, setUsr] = useState(String(q?.users ?? r.users))
+  const [feat, setFeat] = useState((q?.features ?? []).join('\n')); const [until, setUntil] = useState(q?.validUntil ?? '')
+  const [note, setNote] = useState(q?.note ?? '')
+  const send = () => {
+    const a = parseFloat(amount), l = parseInt(loc), u = parseInt(usr)
+    if (!name.trim()) return setErr('Enter a plan name.')
+    if (isNaN(a) || a < 0) return setErr('Enter an amount of $0 or more.')
+    if (!(l > 0) || !(u > 0)) return setErr('Locations and users must be at least 1.')
+    if (!until.trim()) return setErr('Choose how long this offer is valid.')
+    s.sendQuote(id, { name: name.trim(), amount: a, cycle, locations: l, users: u, features: feat.split('\n').map(x => x.trim()).filter(Boolean), validUntil: until.trim(), note: note.trim() }); closeModal()
+  }
+  return (
+    <Dialog wide title={q ? 'Edit custom plan' : 'Create custom plan'} sub={`${o.name} · request ${r.id}`} onClose={closeModal}
+      footer={<Foot onClose={closeModal} ok={q ? 'Update and resend' : 'Create plan and send'} cls="pri" onOk={send} />}>
+      <div className="reqbox"><b>What {o.name} asked for</b>
+        <span>{r.locations} locations · {r.users} users · requested by {r.by} on {r.at}</span>
+        <p>{r.note}</p></div>
+      <div className="form" style={{ maxWidth: 'none' }}>
+        <label className="fld">Plan name<input className="in" value={name} onChange={e => setName(e.target.value)} /></label>
+        <label className="fld">Amount (USD)<small>Per month, or per year for annual prepay</small><input className="in" type="number" min="0" step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 2500" /></label>
+        <label className="fld">Billing<select className="sel" style={{ width: '100%' }} value={cycle} onChange={e => setCycle(e.target.value)}>{CYCLES.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label className="fld">Offer valid until<input className="in" type="date" value={until} onChange={e => setUntil(e.target.value)} /></label>
+        <label className="fld">Included locations<input className="in" type="number" min="1" value={loc} onChange={e => setLoc(e.target.value)} /></label>
+        <label className="fld">Included users<input className="in" type="number" min="1" value={usr} onChange={e => setUsr(e.target.value)} /></label>
+      </div>
+      <label className="fld">What is included<textarea className="ta" value={feat} onChange={e => setFeat(e.target.value)} placeholder="One item per line" /></label>
+      <label className="fld">Note to {o.name} (optional)<textarea className="ta" style={{ minHeight: 60 }} value={note} onChange={e => setNote(e.target.value)} /></label>
+      <Err m={err} />
+    </Dialog>
+  )
+}
+
+export function PartnerViewDialog({ id }: { id: string }) {
+  const s = useStore(); const { closeModal } = useDialog()
+  const r = s.requests.find(x => x.id === id)!; const o = s.orgs.find(x => x.id === r.orgId)!; const q = r.quote!
+  const open = r.status === 'Quoted'
+  return (
+    <Dialog wide title="Partner view" sub={`What ${o.name} sees in Billing & Plan`} onClose={closeModal}
+      footer={open
+        ? <><button type="button" className="btn dng" onClick={() => { s.decideRequest(id, 'Declined'); closeModal() }}>Decline</button>
+          <button type="button" className="btn grn" onClick={() => { s.decideRequest(id, 'Approved'); closeModal() }}>Approve plan</button></>
+        : <button type="button" className="btn pri" onClick={closeModal}>Close</button>}>
+      <div className="reqbox"><span>Preview only. In the live product this appears in the partner's own Billing &amp; Plan screen, and their approval is final.</span></div>
+      <QuoteCard q={q} status={r.status} />
     </Dialog>
   )
 }

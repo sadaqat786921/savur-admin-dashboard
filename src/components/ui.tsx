@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { pillClass, initials } from '../lib'
-import type { AuditEvent, User } from '../types'
+import { pillClass, initials, money } from '../lib'
+import type { AuditEvent, Quote, User } from '../types'
 import { useNavigate } from 'react-router-dom'
 
 export const Pill = ({ s }: { s: string | null | undefined }) => <span className={`pill p-${pillClass(s)}`}>{s || 'Not recorded'}</span>
@@ -77,7 +77,7 @@ export const Avatar = ({ name, sys }: { name: string; sys?: boolean }) => (
 )
 
 /* Modal shell: focus trap, Esc, backdrop click */
-export function Dialog({ title, sub, onClose, children, footer }: { title: string; sub?: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+export function Dialog({ title, sub, onClose, children, footer, wide }: { title: string; sub?: string; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
@@ -98,11 +98,26 @@ export function Dialog({ title, sub, onClose, children, footer }: { title: strin
   }, [onClose])
   return (
     <div className="modal open" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div className="mb" ref={box} role="dialog" aria-modal="true" aria-labelledby="mt">
+      <div className={`mb${wide ? ' wide' : ''}`} ref={box} role="dialog" aria-modal="true" aria-labelledby="mt">
         <div className="mh"><h2 id="mt">{title}</h2>{sub && <p>{sub}</p>}</div>
         <div className="mc">{children}</div>
         <div className="mf">{footer}</div>
       </div>
+    </div>
+  )
+}
+
+export function QuoteCard({ q, status }: { q: Quote; status?: string }) {
+  return (
+    <div className="qcard">
+      <div className="qtop"><h3>{q.name}</h3>{status && <Pill s={status} />}</div>
+      <div className="price">{money(q.amount)} <small>/ {q.cycle === 'Annual prepay' ? 'year' : 'month'}</small></div>
+      <div className="mu" style={{ fontSize: 12 }}>{q.cycle} · valid until {q.validUntil}</div>
+      <div className="stat" style={{ margin: '12px 0' }}>
+        <div><b>{q.locations}</b><span>Included locations</span></div><div><b>{q.users}</b><span>Included users</span></div>
+      </div>
+      {q.features.length > 0 && <ul>{q.features.map(f => <li key={f}>{f}</li>)}</ul>}
+      {q.note && <p className="note" style={{ marginTop: 12 }}>{q.note}</p>}
     </div>
   )
 }

@@ -11,10 +11,10 @@ Fonts self-hosted in `src/fonts` (DM Sans, DM Serif Display, declared in `src/st
 - `#/attention` — full Accounts Needing Attention list
 - `#/users`, `#/users/:id` — Profile, Access, Activity, Account tabs
 - `#/bd`, `#/np`, `#/up` — directories (Business Donors, Nonprofit Organizations, Upcycle Partners)
-- `#/bd/:id`, `#/np/:id`, `#/up/:id` — record pages; tab via `?tab=`
-- `#/plans` — Plan Management (plans per partner type: edit, pause/activate, add)
+- `#/bd/:id`, `#/np/:id`, `#/up/:id` — record pages; tab via `?tab=`. Includes a Subscription & Plan tab (current plan, payment, invoices, custom plan requests)
+- `#/plans` — Plan Management: Custom plan requests (default tab, with status filter), then plans per partner type (edit, pause/activate, add)
 - `#/audit` — search, actor filter, Export CSV
-- `#/settings` — Profile & Preferences, Notifications, Team Members
+- `#/settings` — Profile & Preferences, Notifications, Team Members (invite is 2 steps: email + role, then access per sidebar area: No access / View only / Can manage; Edit access later)
 
 Sidebar: Dashboard · Directory (Users, Business Donors, Nonprofit Organizations, Upcycle Partners) · Administration (Plan Management, Audit & Activity, Settings).
 
@@ -31,3 +31,6 @@ Sidebar: Dashboard · Directory (Users, Business Donors, Nonprofit Organizations
 
 ## Commands
 `npm install` · `npm run dev` · `npm run build` · `npm run preview`
+
+## Custom plan flow
+A partner (Business Donor, Nonprofit or Upcycle) asks for a custom plan from its own Billing & Plan screen. Admin sees it in Plan Management > Custom plan requests (and on the org's Subscription & Plan tab, and as a badge on the sidebar item), clicks Create plan, enters amount, billing, included locations/users, what's included and an expiry, and sends it. Status goes Requested > Quoted. "Partner view" previews what the partner sees; their Approve is final (status Approved and the org's current plan updates) or they Decline. Every step is written to the audit log.

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Admin, AuditEvent, Invitation, Kind, Org, Plan, User } from './types'
-import { seedAudit, seedInvites, seedOrgs, seedPlans, seedUsers } from './data/seed'
+import type { Admin, AdminPerms, AuditEvent, Invitation, Invoice, Kind, Org, Plan, PlanRequest, Quote, Subscription, User } from './types'
+import { permsFor, seedAudit, seedInvites, seedInvoices, seedOrgs, seedPlans, seedRequests, seedSubs, seedUsers } from './data/seed'
 
 export interface Me { name: string; email: string; role: string; lang: string; tz: string }
 export const NOTIF_DESC: Record<string, string> = {
@@ -12,6 +12,10 @@ export const NOTIF_DESC: Record<string, string> = {
 
 interface Store {
   orgs: Org[]; users: User[]; audit: AuditEvent[]; invites: Invitation[]
+  subs: Subscription[]; invoices: Invoice[]; requests: PlanRequest[]
+  sendQuote: (id: string, q: Omit<Quote, 'sentAt'>) => void
+  decideRequest: (id: string, to: 'Approved' | 'Declined') => void
+  setAdminPerms: (index: number, perms: AdminPerms) => void
   plans: Record<Kind, Plan[]>; admins: Admin[]; notif: Record<string, boolean>; me: Me
   log: (action: string, record?: string, detail?: string) => void
   setOrgAcct: (id: string, to: string, reason: string) => void
@@ -22,7 +26,7 @@ interface Store {
   revokeInvite: (id: string) => void
   savePlan: (kind: Kind, index: number, plan: { n: string; p: number; l: string[] }) => void
   togglePlan: (kind: Kind, index: number) => void
-  inviteAdmin: (email: string, role: string) => void
+  inviteAdmin: (email: string, role: string, perms: AdminPerms) => void
   revokeAdmin: (index: number) => void
   saveProfile: (p: Pick<Me, 'name' | 'lang' | 'tz'>) => void
   toggleNotif: (k: string) => void
@@ -44,7 +48,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [audit, setAudit] = useState<AuditEvent[]>(seedAudit)
   const [invites, setInvites] = useState<Invitation[]>(seedInvites)
   const [plans, setPlans] = useState(seedPlans)
-  const [admins, setAdmins] = useState<Admin[]>(() => seedUsers.filter(u => u.internal).map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status })))
+  const [subs, setSubs] = useState<Subscription[]>(seedSubs)
+  const [invoices] = useState<Invoice[]>(seedInvoices)
+  const [requests, setRequests] = useState<PlanRequest[]>(seedRequests)
+  const [admins, setAdmins] = useState<Admin[]>(() => seedUsers.filter(u => u.internal).map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, perms: permsFor(u.role) })))
   const [notif, setNotif] = useState<Record<string, boolean>>({ 'Account holds': true, 'Verification submissions': true, 'Delivery Credit alerts': true, 'Weekly summary email': false })
   const [me, setMe] = useState<Me>({ name: 'Monica Johnson', email: 'monica@savur.com', role: 'Super Admin', lang: 'English', tz: 'Central Time (US)' })
   const [toastMsg, setToastMsg] = useState('')
@@ -61,7 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [me.name])
 
   const value = useMemo<Store>(() => ({
-    orgs, users, audit, invites, plans, admins, notif, me, toastMsg, modal,
+    orgs, users, audit, invites, plans, admins, notif, me, toastMsg, modal, subs, invoices, requests,
     log, toast,
     openModal: n => setModal(n),
     closeModal: () => setModal(null),
@@ -121,9 +128,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPlans(all => ({ ...all, [kind]: all[kind].map((x, i) => i === index ? { ...x, st } : x) }))
       log(st === 'Paused' ? 'Paused plan' : 'Activated plan', cur.n, KIND_LBL[kind]); toast(`${cur.n} is now ${st.toLowerCase()}`)
     },
-    inviteAdmin: (email, role) => {
-      setAdmins(a => [...a, { id: 'INV-' + (9000 + a.length), name: email.split('@')[0], email, role, status: 'Invited' }])
-      log('Invited administrator', email, role); toast('Invitation sent to ' + email)
+    inviteAdmin: (email, role, perms) => {
+      setAdmins(a => [...a, { id: 'INV-' + (9000 + a.length), name: email.split('@')[0], email, role, status: 'Invited', perms }])
+      const n = Object.values(perms).filter(v => v !== 'none').length
+      log('Invited administrator', email, `${role} · access to ${n} area${n === 1 ? '' : 's'}`); toast('Invitation sent to ' + email)
+    },
+    setAdminPerms: (index, perms) => {
+      const a = admins[index]
+      setAdmins(l => l.map((x, i) => i === index ? { ...x, perms } : x))
+      log('Changed administrator access', a.email); toast('Access updated for ' + a.name)
+    },
+    sendQuote: (id, q) => {
+      const r = requests.find(x => x.id === id)!; const o = orgs.find(x => x.id === r.orgId)!
+      setRequests(l => l.map(x => x.id === id ? { ...x, status: 'Quoted', quote: { ...q, sentAt: 'Just now' } } : x))
+      log('Sent custom plan', id, `${o.name} — ${q.name}, $${q.amount}/mo`); toast(`Custom plan sent to ${o.name}`)
+    },
+    decideRequest: (id, to) => {
+      const r = requests.find(x => x.id === id)!; const o = orgs.find(x => x.id === r.orgId)!
+      setRequests(l => l.map(x => x.id === id ? { ...x, status: to, decidedAt: 'Just now' } : x))
+      if (to === 'Approved' && r.quote) {
+        const q = r.quote
+        setSubs(l => l.map(x => x.orgId === r.orgId ? { ...x, plan: q.name, custom: true, amount: q.amount, cycle: q.cycle, incLoc: q.locations, incUsers: q.users, status: 'Active' } : x))
+      }
+      log(to === 'Approved' ? 'Partner approved custom plan' : 'Partner declined custom plan', id, o.name)
+      toast(to === 'Approved' ? `${o.name} approved the plan` : `${o.name} declined the plan`)
     },
     revokeAdmin: index => {
       const a = admins[index]
@@ -131,7 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     saveProfile: p => { setMe(m => ({ ...m, ...p })); log('Updated profile', '—', 'Preferences saved'); toast('Profile saved') },
     toggleNotif: k => setNotif(n => ({ ...n, [k]: !n[k] })),
-  }), [orgs, users, audit, invites, plans, admins, notif, me, toastMsg, modal, log, toast])
+  }), [orgs, users, audit, invites, plans, admins, notif, me, toastMsg, modal, subs, invoices, requests, log, toast])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
