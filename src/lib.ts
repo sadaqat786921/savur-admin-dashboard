@@ -8,7 +8,10 @@ export function pillClass(s: string | null | undefined) {
   const v = String(s ?? '')
   if (/^(active|approved|enabled|enforced|settled|good|complete|sent|paid)/i.test(v)) return 'g'
   if (/suspend|declin|revok|inactive|returned|failed|past due/i.test(v)) return 'r'
-  if (/pause|hold|expired|warn|^requested/i.test(v)) return 'a'
+  if (/pause|hold|expired|warn|^requested|^open/i.test(v)) return 'a'
   if (/pending|review|invited|not granted|not active|connected|^quoted|^trial/i.test(v)) return 'b'
   return 'n'
 }
+const ISO = /^\d{4}-\d{2}-\d{2}$/
+export const fmtDate = (v: string) => ISO.test(v) ? new Date(v + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : v
+export const toIso = (v: string) => { if (ISO.test(v)) return v; const t = Date.parse(v + ' UTC'); return isNaN(t) ? '' : new Date(t).toISOString().slice(0, 10) }

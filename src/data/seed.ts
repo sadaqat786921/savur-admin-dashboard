@@ -58,20 +58,23 @@ export const seedSubs: Subscription[] = [
   sub('SAV-BD-1255', { plan: 'Professional (trial)', amount: 0, status: 'Trial', renewal: 'Trial ends Aug 12, 2026', card: 'No payment method', contact: 'Lone Star Arena Group', contactEmail: 'finance@lonestararena.example', incLoc: 5, actLoc: 7, incUsers: 10, actUsers: 8 }),
   sub('SAV-NP-0992', { plan: 'Basic', amount: 350, status: 'Past due', cycle: 'Monthly', renewal: 'Aug 1, 2026', contact: 'Community Table Network', contactEmail: 'billing@communitytable.example', incLoc: 1, actLoc: 2, incUsers: 2, actUsers: 3 }),
 ]
-const inv = (orgId: string, n: string, date: string, amount: number, status: Invoice['status'] = 'Paid'): Invoice => ({ id: n, orgId, date, amount, status })
+const inv = (orgId: string, n: string, date: string, amount: number, status: Invoice['status'] = 'Paid'): Invoice => ({ id: n, orgId, date, amount, status, ...(status === 'Open' ? { due: 'Aug 15, 2026' } : {}) })
 export const seedInvoices: Invoice[] = [
   inv('SAV-BD-1042', 'INV-2026-0714', 'Jul 14, 2026', 5000), inv('SAV-BD-1042', 'INV-2026-0614', 'Jun 14, 2026', 5000), inv('SAV-BD-1042', 'INV-2026-0514', 'May 14, 2026', 5000),
   inv('SAV-NP-0891', 'INV-2026-0721', 'Jul 21, 2026', 650), inv('SAV-NP-0891', 'INV-2026-0621', 'Jun 21, 2026', 650), inv('SAV-NP-0891', 'INV-2026-0521', 'May 21, 2026', 650),
   inv('SAV-UP-0426', 'INV-2026-0705', 'Jul 5, 2026', 350), inv('SAV-UP-0426', 'INV-2026-0605', 'Jun 5, 2026', 350), inv('SAV-UP-0426', 'INV-2026-0505', 'May 5, 2026', 350),
   inv('SAV-BD-1178', 'INV-2026-0710', 'Jul 10, 2026', 8500), inv('SAV-BD-1178', 'INV-2026-0610', 'Jun 10, 2026', 8500), inv('SAV-BD-1178', 'INV-2026-0510', 'May 10, 2026', 8500),
   inv('SAV-NP-0714', 'INV-2025-1203', 'Dec 3, 2025', 11940),
+  inv('SAV-UP-0426', 'INV-2026-0801', 'Aug 1, 2026', 520, 'Open'),
   inv('SAV-NP-0992', 'INV-2026-0801', 'Aug 1, 2026', 350, 'Past due'), inv('SAV-NP-0992', 'INV-2026-0701', 'Jul 1, 2026', 350), inv('SAV-NP-0992', 'INV-2026-0601', 'Jun 1, 2026', 350),
 ]
+const pay = (method: string, invoiceDate: string, due: string) => ({ method, invoiceDate, due })
 export const seedRequests: PlanRequest[] = [
-  { id: 'PR-3001', orgId: 'SAV-BD-1042', by: 'Rachel Johnson', at: 'Jul 28, 2026', locations: 6, users: 15, note: 'Adding two new stadium kitchens. We need more locations and users than Summit Standard includes.', status: 'Requested' },
-  { id: 'PR-3002', orgId: 'SAV-NP-0714', by: 'Second Servings admin', at: 'Jul 27, 2026', locations: 8, users: 20, note: 'Expanding to four more pantry sites this fall.', status: 'Requested' },
-  { id: 'PR-3003', orgId: 'SAV-NP-0891', by: 'Houston Food Recovery admin', at: 'Jul 22, 2026', locations: 5, users: 8, note: 'Need Delivery Funding above the Plus allowance.', status: 'Quoted',
-    quote: { name: 'Plus Extended', amount: 900, cycle: '12-month agreement', locations: 5, users: 8, features: ['Everything in Plus', '$400 Delivery Funding', 'Priority support'], validUntil: 'Aug 31, 2026', note: 'Includes the extra pantry sites you listed.', sentAt: 'Jul 25, 2026' } },
-  { id: 'PR-3004', orgId: 'SAV-UP-0426', by: 'Bayou Compost admin', at: 'Jul 3, 2026', locations: 2, users: 4, note: 'Second processing facility opening in September.', status: 'Approved', decidedAt: 'Jul 9, 2026',
-    quote: { name: 'Verified Plus', amount: 520, cycle: 'Monthly', locations: 2, users: 4, features: ['Verified Upcycle Partner listing', 'Capability and facility management', 'Two facilities'], validUntil: 'Jul 31, 2026', note: '', sentAt: 'Jul 6, 2026' } },
+  { id: 'PR-3001', type: 'Custom plan', orgId: 'SAV-BD-1042', by: 'Rachel Johnson', at: 'Jul 28, 2026', locations: 6, users: 15, note: 'Adding two new stadium kitchens. We need more locations and users than Summit Standard includes.', status: 'Requested' },
+  { id: 'PR-3002', type: 'Custom plan', orgId: 'SAV-NP-0714', by: 'Second Servings admin', at: 'Jul 27, 2026', locations: 8, users: 20, note: 'Expanding to four more pantry sites this fall.', status: 'Requested' },
+  { id: 'PR-3005', type: 'Add users', orgId: 'SAV-BD-1178', by: 'H-E-B Gulf Coast admin', at: 'Jul 29, 2026', locations: 0, users: 10, note: 'New regional managers need their own logins.', status: 'Requested' },
+  { id: 'PR-3003', type: 'Custom plan', orgId: 'SAV-NP-0891', by: 'Houston Food Recovery admin', at: 'Jul 22, 2026', locations: 5, users: 8, note: 'Need Delivery Funding above the Plus allowance.', status: 'Quoted',
+    quote: { name: 'Plus Extended', amount: 900, cycle: '12-month agreement', locations: 5, users: 8, features: ['Everything in Plus', '$400 Delivery Funding', 'Priority support'], validUntil: 'Aug 31, 2026', note: 'Includes the extra pantry sites you listed.', sentAt: 'Jul 25, 2026', payment: pay('ACH bank transfer', 'Sep 1, 2026', 'Sep 15, 2026') } },
+  { id: 'PR-3004', type: 'Custom plan', orgId: 'SAV-UP-0426', by: 'Bayou Compost admin', at: 'Jul 3, 2026', locations: 2, users: 4, note: 'Second processing facility opening in September.', status: 'Approved', decidedAt: 'Jul 9, 2026',
+    quote: { name: 'Verified Plus', amount: 520, cycle: 'Monthly', locations: 2, users: 4, features: ['Verified Upcycle Partner listing', 'Capability and facility management', 'Two facilities'], validUntil: 'Jul 31, 2026', note: '', sentAt: 'Jul 6, 2026', payment: pay('Card on file', 'Aug 1, 2026', 'Aug 15, 2026') } },
 ]

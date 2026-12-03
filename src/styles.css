@@ -189,3 +189,10 @@ h1{font-size:28px}.hide-md{display:none}
 .seg button:last-child{border:0}
 .seg button[aria-pressed=true]{background:var(--navy);color:#fff}
 .seg button[disabled]{cursor:not-allowed}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#FFF8EB;border:1px solid #F8DDA8;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#7A4B00}
+.sech{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:4px 0 12px}
+.sech:not(:first-child){margin-top:26px;padding-top:18px;border-top:1px solid var(--row)}
+.paybox{background:var(--head);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;font-size:13px;margin-top:12px}
+.paybox b{color:var(--navy)}.paybox span{color:#334155}
+.curline{margin-top:16px;padding-top:14px;border-top:1px solid var(--row);display:flex;flex-direction:column;gap:2px;font-size:13px}
+.curline b{color:var(--navy)}.curline span{color:var(--mu)}

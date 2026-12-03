@@ -49,7 +49,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [invites, setInvites] = useState<Invitation[]>(seedInvites)
   const [plans, setPlans] = useState(seedPlans)
   const [subs, setSubs] = useState<Subscription[]>(seedSubs)
-  const [invoices] = useState<Invoice[]>(seedInvoices)
+  const [invoices, setInvoices] = useState<Invoice[]>(seedInvoices)
   const [requests, setRequests] = useState<PlanRequest[]>(seedRequests)
   const [admins, setAdmins] = useState<Admin[]>(() => seedUsers.filter(u => u.internal).map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, perms: permsFor(u.role) })))
   const [notif, setNotif] = useState<Record<string, boolean>>({ 'Account holds': true, 'Verification submissions': true, 'Delivery Credit alerts': true, 'Weekly summary email': false })
@@ -141,17 +141,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sendQuote: (id, q) => {
       const r = requests.find(x => x.id === id)!; const o = orgs.find(x => x.id === r.orgId)!
       setRequests(l => l.map(x => x.id === id ? { ...x, status: 'Quoted', quote: { ...q, sentAt: 'Just now' } } : x))
-      log('Sent custom plan', id, `${o.name} — ${q.name}, $${q.amount}/mo`); toast(`Custom plan sent to ${o.name}`)
+      log('Sent ' + r.type.toLowerCase() + ' offer', id, `${o.name} — ${q.name}, $${q.amount}/mo`); toast(`Custom plan sent to ${o.name}`)
     },
     decideRequest: (id, to) => {
       const r = requests.find(x => x.id === id)!; const o = orgs.find(x => x.id === r.orgId)!
       setRequests(l => l.map(x => x.id === id ? { ...x, status: to, decidedAt: 'Just now' } : x))
       if (to === 'Approved' && r.quote) {
         const q = r.quote
-        setSubs(l => l.map(x => x.orgId === r.orgId ? { ...x, plan: q.name, custom: true, amount: q.amount, cycle: q.cycle, incLoc: q.locations, incUsers: q.users, status: 'Active' } : x))
+        setSubs(l => l.map(x => {
+          if (x.orgId !== r.orgId) return x
+          if (r.type === 'Add locations') return { ...x, incLoc: x.incLoc + q.locations, amount: x.amount + q.amount }
+          if (r.type === 'Add users') return { ...x, incUsers: x.incUsers + q.users, amount: x.amount + q.amount }
+          return { ...x, plan: q.name, custom: true, amount: q.amount, cycle: q.cycle, incLoc: q.locations, incUsers: q.users, status: 'Active' }
+        }))
+        setInvoices(l => [{ id: 'INV-2026-' + (900 + l.length), orgId: r.orgId, date: q.payment.invoiceDate, due: q.payment.due, amount: q.amount, status: 'Open' }, ...l])
       }
-      log(to === 'Approved' ? 'Partner approved custom plan' : 'Partner declined custom plan', id, o.name)
-      toast(to === 'Approved' ? `${o.name} approved the plan` : `${o.name} declined the plan`)
+      log(to === 'Approved' ? 'Partner approved ' + r.type.toLowerCase() : 'Partner declined ' + r.type.toLowerCase(), id, o.name + (to === 'Approved' ? ' — invoice created' : ''))
+      toast(to === 'Approved' ? `${o.name} approved. Invoice created.` : `${o.name} declined the offer`)
     },
     revokeAdmin: index => {
       const a = admins[index]

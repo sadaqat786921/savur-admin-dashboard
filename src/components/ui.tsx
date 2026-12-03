@@ -107,16 +107,22 @@ export function Dialog({ title, sub, onClose, children, footer, wide }: { title:
   )
 }
 
-export function QuoteCard({ q, status }: { q: Quote; status?: string }) {
+export function QuoteCard({ q, status, type }: { q: Quote; status?: string; type?: string }) {
+  const add = type === 'Add locations' || type === 'Add users'
+  const w = add ? 'Additional' : 'Included'
   return (
     <div className="qcard">
       <div className="qtop"><h3>{q.name}</h3>{status && <Pill s={status} />}</div>
       <div className="price">{money(q.amount)} <small>/ {q.cycle === 'Annual prepay' ? 'year' : 'month'}</small></div>
-      <div className="mu" style={{ fontSize: 12 }}>{q.cycle} · valid until {q.validUntil}</div>
+      <div className="mu" style={{ fontSize: 12 }}>{q.cycle} · offer valid until {q.validUntil}</div>
       <div className="stat" style={{ margin: '12px 0' }}>
-        <div><b>{q.locations}</b><span>Included locations</span></div><div><b>{q.users}</b><span>Included users</span></div>
+        {q.locations > 0 && <div><b>{q.locations}</b><span>{w} locations</span></div>}
+        {q.users > 0 && <div><b>{q.users}</b><span>{w} users</span></div>}
       </div>
       {q.features.length > 0 && <ul>{q.features.map(f => <li key={f}>{f}</li>)}</ul>}
+      <div className="paybox"><b>Payment</b>
+        <span>{q.payment.method}</span>
+        <span>First invoice {money(q.amount)} on {q.payment.invoiceDate}, due {q.payment.due}</span></div>
       {q.note && <p className="note" style={{ marginTop: 12 }}>{q.note}</p>}
     </div>
   )

@@ -1,4 +1,4 @@
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { Back, Card, Empty, EventTable, KV, Pad, Pill, Tabs } from '../components/ui'
 import { NoteDialog, ReasonDialog } from '../components/dialogs'
@@ -40,7 +40,7 @@ export default function UserDetail() {
 
       {tab === 'profile' && <Card title="Profile"><Pad><KV items={[
         ['Name', u.name], ['User ID', u.id], ['Email', u.email],
-        ['Organization', org ? <a className="link" href={`#/${org.k}/${org.id}`}>{u.org}</a> : u.org],
+        ['Organization', org ? <Link className="link" to={`/${org.k}/${org.id}`}>{u.org}</Link> : u.org],
         ['User type', u.internal ? 'Savur administrator' : 'Organization user'], ['Last sign-in', u.last], ['Invited', u.invited], ['Workspaces', u.workspaces]]} /></Pad></Card>}
       {tab === 'access' && (<>
         <Card title="Access"><Pad><KV items={[['Role', u.role], ['Scope', u.scope], ['MFA', <Pill s={u.mfa} />], ['Responsibility', u.responsibility ?? ''], ['Jurisdictions', (u.jurisdictions ?? []).join(', ')]]} /></Pad></Card>

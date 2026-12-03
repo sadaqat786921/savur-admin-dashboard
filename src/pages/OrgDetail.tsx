@@ -5,12 +5,12 @@ import { money } from '../lib'
 import { attention } from '../derive'
 import { Back, Card, Empty, EventTable, KV, Name, Pad, Pill, Tabs, UserTable } from '../components/ui'
 import { NoteDialog, ReasonDialog, VerifyDialog } from '../components/dialogs'
-import SubscriptionTab from '../components/Subscription'
+import SubscriptionTab, { RequestsTab } from '../components/Subscription'
 import type { Kind, Org } from '../types'
 
 export default function OrgDetail({ kind }: { kind: Kind }) {
   const { id } = useParams()
-  const { orgs, users, audit, invites, subs, openModal, resendInvite, revokeInvite } = useStore()
+  const { orgs, users, audit, invites, subs, requests, openModal, resendInvite, revokeInvite } = useStore()
   const [sp, setSp] = useSearchParams()
   const o = orgs.find(x => x.id === id && x.k === kind)
   if (!o) return <Navigate to={`/${kind}`} replace />
@@ -24,7 +24,7 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
   if (kind === 'np') tabs.push({ id: 'savvi', label: 'Savvi Members', count: members.length }, { id: 'credits', label: 'Delivery Credits', count: pools.length })
   if (kind === 'up') tabs.push({ id: 'capabilities', label: 'Capabilities' })
   if (kind !== 'bd') tabs.push({ id: 'verification', label: 'Verification' })
-  tabs.push({ id: 'subscription', label: 'Subscription & Plan' }, { id: 'access', label: 'Access' }, { id: 'activity', label: 'Activity' }, { id: 'account', label: 'Account' })
+  tabs.push({ id: 'subscription', label: 'Subscription & Plan' }, { id: 'requests', label: 'Requests', count: requests.filter(r => r.orgId === o.id && r.status === 'Requested').length }, { id: 'access', label: 'Access' }, { id: 'activity', label: 'Activity' }, { id: 'account', label: 'Account' })
   const want = sp.get('tab') ?? 'overview'
   const tab = tabs.some(t => t.id === want) ? want : 'overview'
   const held = o.acct === 'Suspended' || o.acct === 'Paused'
@@ -86,7 +86,8 @@ export default function OrgDetail({ kind }: { kind: Kind }) {
         </table></div></Card>}
       </>)}
       {tab === 'verification' && <Verification o={o} />}
-      {tab === 'subscription' && <SubscriptionTab orgId={o.id} />}
+      {tab === 'subscription' && <SubscriptionTab orgId={o.id} onOpenRequests={() => setSp({ tab: 'requests' })} />}
+      {tab === 'requests' && <RequestsTab orgId={o.id} />}
       {tab === 'access' && (<>
         <Card title="Access"><Pad><KV items={[['Workspace access', <Pill s={o.access} />], ['Account', <Pill s={o.acct} />], ['Users with access', String(recs.filter(u => u.status === 'Active').length)], ['Access note', o.accessNote]]} /></Pad></Card>
         <Card title="Invitations">

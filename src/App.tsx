@@ -6,6 +6,7 @@ import Directory from './pages/Directory'
 import OrgDetail from './pages/OrgDetail'
 import UserDetail from './pages/UserDetail'
 import Plans from './pages/Plans'
+import RequestDetail from './pages/RequestDetail'
 import Audit from './pages/Audit'
 import Settings from './pages/Settings'
 
@@ -25,6 +26,7 @@ export default function App() {
           <Route key={k + 'd'} path={`/${k}/:id`} element={<OrgDetail key={k} kind={k} />} />
         ))}
         <Route path="/plans" element={<Plans />} />
+        <Route path="/requests/:id" element={<RequestDetail />} />
         <Route path="/audit" element={<Audit />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

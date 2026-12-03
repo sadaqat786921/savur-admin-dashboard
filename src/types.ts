@@ -34,9 +34,11 @@ export interface Subscription {
   status: 'Active' | 'Trial' | 'Past due' | 'None'; card: string; contact: string; contactEmail: string
   incLoc: number; actLoc: number; incUsers: number; actUsers: number
 }
-export interface Invoice { id: string; orgId: string; date: string; amount: number; status: 'Paid' | 'Past due' | 'Open' }
-export interface Quote { name: string; amount: number; cycle: string; locations: number; users: number; features: string[]; validUntil: string; note: string; sentAt: string }
+export interface Invoice { id: string; orgId: string; date: string; due?: string; amount: number; status: 'Paid' | 'Past due' | 'Open' }
+export type RequestType = 'Custom plan' | 'Add locations' | 'Add users'
+export interface Payment { method: string; invoiceDate: string; due: string }
+export interface Quote { name: string; amount: number; cycle: string; locations: number; users: number; features: string[]; validUntil: string; note: string; sentAt: string; payment: Payment }
 export interface PlanRequest {
-  id: string; orgId: string; by: string; at: string; locations: number; users: number; note: string
+  id: string; type: RequestType; orgId: string; by: string; at: string; locations: number; users: number; note: string
   status: 'Requested' | 'Quoted' | 'Approved' | 'Declined'; quote?: Quote; decidedAt?: string
 }

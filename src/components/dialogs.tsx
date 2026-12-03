@@ -184,47 +184,6 @@ export function EditAccessDialog({ index }: { index: number }) {
   )
 }
 
-const CYCLES = ['Monthly', '12-month agreement', 'Annual prepay']
-
-export function QuoteDialog({ id }: { id: string }) {
-  const s = useStore(); const { closeModal, err, setErr } = useDialog()
-  const r = s.requests.find(x => x.id === id)!; const o = s.orgs.find(x => x.id === r.orgId)!
-  const q = r.quote
-  const [name, setName] = useState(q?.name ?? `Custom plan for ${o.name}`)
-  const [amount, setAmount] = useState(q ? String(q.amount) : '')
-  const [cycle, setCycle] = useState(q?.cycle ?? 'Monthly')
-  const [loc, setLoc] = useState(String(q?.locations ?? r.locations)); const [usr, setUsr] = useState(String(q?.users ?? r.users))
-  const [feat, setFeat] = useState((q?.features ?? []).join('\n')); const [until, setUntil] = useState(q?.validUntil ?? '')
-  const [note, setNote] = useState(q?.note ?? '')
-  const send = () => {
-    const a = parseFloat(amount), l = parseInt(loc), u = parseInt(usr)
-    if (!name.trim()) return setErr('Enter a plan name.')
-    if (isNaN(a) || a < 0) return setErr('Enter an amount of $0 or more.')
-    if (!(l > 0) || !(u > 0)) return setErr('Locations and users must be at least 1.')
-    if (!until.trim()) return setErr('Choose how long this offer is valid.')
-    s.sendQuote(id, { name: name.trim(), amount: a, cycle, locations: l, users: u, features: feat.split('\n').map(x => x.trim()).filter(Boolean), validUntil: until.trim(), note: note.trim() }); closeModal()
-  }
-  return (
-    <Dialog wide title={q ? 'Edit custom plan' : 'Create custom plan'} sub={`${o.name} · request ${r.id}`} onClose={closeModal}
-      footer={<Foot onClose={closeModal} ok={q ? 'Update and resend' : 'Create plan and send'} cls="pri" onOk={send} />}>
-      <div className="reqbox"><b>What {o.name} asked for</b>
-        <span>{r.locations} locations · {r.users} users · requested by {r.by} on {r.at}</span>
-        <p>{r.note}</p></div>
-      <div className="form" style={{ maxWidth: 'none' }}>
-        <label className="fld">Plan name<input className="in" value={name} onChange={e => setName(e.target.value)} /></label>
-        <label className="fld">Amount (USD)<small>Per month, or per year for annual prepay</small><input className="in" type="number" min="0" step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 2500" /></label>
-        <label className="fld">Billing<select className="sel" style={{ width: '100%' }} value={cycle} onChange={e => setCycle(e.target.value)}>{CYCLES.map(c => <option key={c}>{c}</option>)}</select></label>
-        <label className="fld">Offer valid until<input className="in" type="date" value={until} onChange={e => setUntil(e.target.value)} /></label>
-        <label className="fld">Included locations<input className="in" type="number" min="1" value={loc} onChange={e => setLoc(e.target.value)} /></label>
-        <label className="fld">Included users<input className="in" type="number" min="1" value={usr} onChange={e => setUsr(e.target.value)} /></label>
-      </div>
-      <label className="fld">What is included<textarea className="ta" value={feat} onChange={e => setFeat(e.target.value)} placeholder="One item per line" /></label>
-      <label className="fld">Note to {o.name} (optional)<textarea className="ta" style={{ minHeight: 60 }} value={note} onChange={e => setNote(e.target.value)} /></label>
-      <Err m={err} />
-    </Dialog>
-  )
-}
-
 export function PartnerViewDialog({ id }: { id: string }) {
   const s = useStore(); const { closeModal } = useDialog()
   const r = s.requests.find(x => x.id === id)!; const o = s.orgs.find(x => x.id === r.orgId)!; const q = r.quote!
@@ -235,8 +194,8 @@ export function PartnerViewDialog({ id }: { id: string }) {
         ? <><button type="button" className="btn dng" onClick={() => { s.decideRequest(id, 'Declined'); closeModal() }}>Decline</button>
           <button type="button" className="btn grn" onClick={() => { s.decideRequest(id, 'Approved'); closeModal() }}>Approve plan</button></>
         : <button type="button" className="btn pri" onClick={closeModal}>Close</button>}>
-      <div className="reqbox"><span>Preview only. In the live product this appears in the partner's own Billing &amp; Plan screen, and their approval is final.</span></div>
-      <QuoteCard q={q} status={r.status} />
+      <div className="reqbox"><span>Preview only. In the live product this appears in the partner's own Billing &amp; Plan screen, and their approval is final. Approving creates the first invoice.</span></div>
+      <QuoteCard q={q} status={r.status} type={r.type} />
     </Dialog>
   )
 }
